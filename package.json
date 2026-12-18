@@ -1,9 +1,9 @@
 {
-  "name": "smcampus-bridge",
+  "name": "attendance",
   "version": "1.0.0",
-  "description": "SMCampus attendance machine bridge",
+  "description": "Attendance machine sync",
   "main": "src/main.js",
-  "author": "SMCampus",
+  "author": "Attendance",
   "scripts": {
     "start": "electron .",
     "build": "electron-builder --win nsis"
@@ -12,7 +12,7 @@
   "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
   "build": {
     "appId": "com.smcampus.bridge",
-    "productName": "SMCampus Bridge",
+    "productName": "Attendance",
     "files": ["src/**/*", "build/icon.png", "package.json"],
     "win": { "target": "nsis", "icon": "build/icon.png" },
     "nsis": {

@@ -1,15 +1,16 @@
-const $ = id => document.getElementById(id), LAB = ['Step 1 of 3 · Server', 'Step 2 of 3 · Machine', 'Step 3 of 3 · Finish', 'Attendance'];
+const $ = id => document.getElementById(id), LAB = ['Step 1 of 3 · Server', 'Step 2 of 3 · Machine', 'Step 3 of 3 · Finish', ''];
 let step = 1, cfg = {}, running = false;
 const val = id => $(id).value.trim(), mode = () => document.querySelector('input[name=mode]:checked').value;
 const msg = (id, t, ok) => { const m = $(id); m.textContent = t || ''; m.className = 'msg' + (t ? (ok ? ' ok' : ' er') : '') };
 const collect = () => ({ server: val('server'), school: val('school'), key: val('key'), mode: mode(), listenPort: +val('listenPort') || 8081,
   deviceIp: val('deviceIp'), devicePort: +val('devicePort') || 4370, everySeconds: +val('everySeconds') || 120 });
 
+const lockInfo = c => { $('locked').textContent = `${c.school} @ ${c.server} · settings are locked`; };
 function show(n) {
   step = n;
   for (let i = 1; i <= 4; i++) { $('p' + i).classList.toggle('show', i === n); $('s' + i).className = i <= n ? 'on' : '' }
-  $('lbl').textContent = LAB[n - 1]; $('back').style.visibility = n === 1 ? 'hidden' : 'visible';
-  $('back').textContent = n === 4 ? 'Change settings' : 'Back'; $('next').style.display = n === 4 ? 'none' : '';
+  $('lbl').textContent = LAB[n - 1]; $('back').style.visibility = (n === 1 || n === 4) ? 'hidden' : 'visible';
+  $('next').style.display = n === 4 ? 'none' : ''; document.querySelector('footer').style.display = n === 4 ? 'none' : '';
   $('next').textContent = n === 3 ? 'Finish & start' : 'Next';
   if (n === 2) refreshIps();
   if (n === 3) { const c = collect(); $('sum').textContent = `${c.school} @ ${c.server} · ` + (c.mode === 'push' ? `machine sends to this PC (port ${c.listenPort})` : `reading machine ${c.deviceIp}:${c.devicePort}`) }
@@ -28,11 +29,11 @@ $('next').onclick = async () => {
       if (c.mode === 'pull' && !c.deviceIp) return msg('m2', 'Enter the machine IP address.', false);
       msg('m2', ''); show(3);
     } else if (step === 3) {
-      const c = collect(); c.done = true; await api.saveCfg(c); await api.setAuto($('auto').checked); await api.start(); show(4);
+      const c = collect(); c.done = true; if (!await api.saveCfg(c)) return; lockInfo(c); await api.setAuto($('auto').checked); await api.start(); show(4);
     }
   } finally { b.disabled = false }
 };
-$('back').onclick = () => show(step === 4 ? 1 : step - 1);
+$('back').onclick = () => { if (step > 1 && step < 4) show(step - 1) };
 $('toggle').onclick = async () => { running ? await api.stop() : await api.start() };
 
 function render({ state: s, hist }) {
@@ -53,5 +54,6 @@ api.onLog(l => { const e = $('log'); e.textContent = (e.textContent + l + '\n').
   for (const k of ['server', 'school', 'key', 'listenPort', 'deviceIp', 'devicePort', 'everySeconds']) if (cfg[k] != null) $(k).value = cfg[k];
   if (cfg.mode === 'pull') document.querySelector('input[value=pull]').checked = true; setMode();
   $('auto').checked = await api.getAuto() || !cfg.done;
+  if (cfg.done) lockInfo(cfg);
   render(await api.snapshot()); show(cfg.done ? 4 : 1);
 })();

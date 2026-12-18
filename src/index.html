@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
-<title>SMCampus Bridge</title>
+<title>Attendance</title>
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--tx:#17202e;--mu:#667085;--bd:#e3e7ef;--pr:#2563eb;--ok:#16a34a;--wa:#d97706;--er:#dc2626}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--tx:#e8ecf5;--mu:#94a0b8;--bd:#263048}}
@@ -18,13 +18,13 @@ label{display:block;font-weight:600;margin:12px 0 4px}input[type=text],input[typ
 footer{padding:14px 28px;border-top:1px solid var(--bd);display:flex;justify-content:space-between;background:var(--card)}
 button{font:inherit;font-weight:600;padding:9px 20px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}button.p{background:var(--pr);border-color:var(--pr);color:#fff}button:disabled{opacity:.5}
 .ip{font:600 16px Consolas,monospace;background:var(--bg);padding:3px 10px;border-radius:6px;display:inline-block;margin:2px 4px 2px 0}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.stat{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px}.stat b{display:block;font-size:22px}.stat span{color:var(--mu);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.stat{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 14px}.stat b{display:block;font-size:24px}.stat span{color:var(--mu);font-size:12px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--mu)}.dot.g{background:var(--ok)}.dot.r{background:var(--er)}.dot.y{background:var(--wa)}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--bd)}th{color:var(--mu);font-size:12px}
-.tag{padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600}.tag.s{background:#16a34a22;color:var(--ok)}.tag.w{background:#d9770622;color:var(--wa)}
+.tag{padding:2px 10px;border-radius:10px;font-size:12px;font-weight:600}.tag.s{background:#dcfce7;color:#15803d}.tag.w{background:#fef3c7;color:#b45309}
 #log{font:12px Consolas,monospace;color:var(--mu);max-height:110px;overflow:auto;white-space:pre-wrap}
 </style></head><body>
-<header><h1>SMCampus Bridge</h1><div class="steps"><div id="s1"></div><div id="s2"></div><div id="s3"></div><div id="s4"></div></div><div class="lbl" id="lbl"></div></header>
+<header><h1><svg width="22" height="22" viewBox="0 0 110 110" aria-hidden="true" style="vertical-align:-4px;margin-right:8px"><rect width="110" height="110" rx="24" fill="#1E3A8A"/><polygon points="55,25 102,45 55,65 8,45" fill="#fff"/><path d="M32 56V72Q55 86 78 72V56L55 67Z" fill="#BFDBFE"/><path d="M102 45V72" stroke="#F59E0B" stroke-width="5"/><circle cx="102" cy="77" r="6" fill="#F59E0B"/></svg>Attendance</h1><div class="steps"><div id="s1"></div><div id="s2"></div><div id="s3"></div><div id="s4"></div></div><div class="lbl" id="lbl"></div></header>
 <main>
 <section class="page" id="p1"><div class="card"><h2>Connect to your school</h2><p class="s">Enter the details from School setup &gt; Attendance machine on SMCampus.</p>
 <label>Server address</label><input type="text" id="server" placeholder="https://your-domain.com"><div class="hint">The SMCampus website address.</div>
@@ -47,7 +47,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 10px
 <div class="card" style="margin:16px 0 0"><b>Summary</b><div id="sum" class="hint" style="font-size:13px;margin-top:6px"></div></div></div></section>
 
 <section class="page" id="p4"><div class="stats"><div class="stat"><b id="st-today">0</b><span>Punches today</span></div><div class="stat"><b id="st-wait">0</b><span>Waiting to send</span></div><div class="stat"><b id="st-last">-</b><span>Last sent</span></div><div class="stat"><b id="st-mach">-</b><span>Machine last seen</span></div></div>
-<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><span class="dot" id="dot"></span><b id="stxt">Stopped</b> <span class="hint" id="serr"></span></div><button id="toggle">Stop</button></div></div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><div><span class="dot" id="dot"></span><b id="stxt">Stopped</b> <span class="hint" id="serr"></span></div><div class="hint" id="locked"></div></div><button id="toggle" style="padding:9px 24px">Stop</button></div></div>
 <div class="card"><h2>Recent punches</h2><table><thead><tr><th>Machine ID</th><th>Time</th><th>Status</th></tr></thead><tbody id="rows"><tr><td colspan="3" class="hint">No punches yet.</td></tr></tbody></table></div>
 <div class="card"><b>Activity</b><div id="log"></div></div></section>
 </main>
