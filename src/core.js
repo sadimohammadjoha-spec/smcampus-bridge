@@ -5,6 +5,27 @@ const fmt = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} 
 const readJ = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch (e) { return d } };
 const writeJ = (f, o) => { fs.writeFileSync(f + '.tmp', JSON.stringify(o)); fs.renameSync(f + '.tmp', f) };
 const base = s => String(s).replace(/\/+$/, '');
+// School time zone (Bangladesh by default). Used for "now" so a wrongly-set PC time zone cannot break the 3-day filter.
+const TZ = 'Asia/Dhaka';
+const nowIn = (tz, ms = Date.now()) => { try { return new Intl.DateTimeFormat('sv-SE', { timeZone: tz || TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(ms)) } catch (e) { return fmt(new Date(ms)) } };
+
+// Checks and cleans a settings object. Returns { ok, msg, cfg }. Only known fields are kept.
+function validateCfg(c) {
+  c = c || {};
+  const server = String(c.server || '').trim(), school = String(c.school || '').trim(), key = String(c.key || '').trim();
+  try { const u = new URL(server); if (!/^https?:$/.test(u.protocol)) throw 0 } catch (e) { return { ok: false, msg: 'Server address must start with http:// or https://' } }
+  if (!/^[A-Za-z0-9._-]{1,80}$/.test(school)) return { ok: false, msg: 'School name/slug can only have letters, numbers, dot, dash and underscore.' };
+  if (!key || key.length > 300) return { ok: false, msg: 'Key is missing or too long.' };
+  const mode = c.mode === 'pull' ? 'pull' : 'push';
+  const port = (v, d) => { const n = parseInt(v, 10); return Number.isInteger(n) ? n : d };
+  const listenPort = port(c.listenPort, 8081), devicePort = port(c.devicePort, 4370), everySeconds = port(c.everySeconds, 120);
+  if (listenPort < 1 || listenPort > 65535 || devicePort < 1 || devicePort > 65535) return { ok: false, msg: 'Port must be between 1 and 65535.' };
+  if (everySeconds < 10 || everySeconds > 3600) return { ok: false, msg: 'Read interval must be between 10 and 3600 seconds.' };
+  const deviceIp = String(c.deviceIp || '').trim();
+  if (mode === 'pull' && !/^[A-Za-z0-9.-]{1,100}$/.test(deviceIp)) return { ok: false, msg: 'Enter a valid machine IP address.' };
+  return { ok: true, cfg: { server: base(server), school, key, mode, listenPort, deviceIp, devicePort, everySeconds, done: !!c.done } };
+}
+
 const url = c => `${base(c.server)}/api/s/${encodeURIComponent(c.school)}/punch`;
 
 function localIps() {
@@ -38,7 +59,8 @@ class Bridge extends EventEmitter {
   changed() { writeJ(this.HF, this.hist); this.emit('update', { state: this.state(), hist: this.hist.slice(0, 300) }) }
 
   enqueue(list) {
-    const seen = new Set(this.queue.map(p => p.u + '|' + p.t).concat(this.hist.map(p => p.u + '|' + p.t))), lim = fmt(new Date(Date.now() - 3 * 864e5));
+    const seen = new Set(this.queue.map(p => p.u + '|' + p.t).concat(this.hist.map(p => p.u + '|' + p.t))), lim = nowIn(this.cfg && this.cfg.tz, Date.now() - 3 * 864e5), soon = nowIn(this.cfg && this.cfg.tz, Date.now() + 10 * 60e3), future = list.filter(p => p.t > soon).length;
+    if (future) this.log(`WARNING: ${future} punch(es) are dated in the future. The machine clock is probably wrong - please set the machine date/time.`);
     let n = 0;
     for (const p of list) { const k = p.u + '|' + p.t; if (p.t > lim && !seen.has(k)) { seen.add(k); this.queue.push(p); this.hist.unshift({ u: p.u, t: p.t, sent: false }); n++ } }
     if (n) { writeJ(this.QF, this.queue); this.hist = this.hist.slice(0, 500) }
@@ -105,10 +127,12 @@ class Bridge extends EventEmitter {
   }
 
   async pullOnce() {
-    const ZKLib = require('node-zklib'), zk = new ZKLib(this.cfg.deviceIp, this.cfg.devicePort, 10000, 4000);
+    let ZKLib; try { ZKLib = require('node-zklib') } catch (e) { throw new Error('node-zklib is missing from the installed app (reinstall / rebuild)') }
+    const zk = new ZKLib(this.cfg.deviceIp, this.cfg.devicePort, 10000, 4000);
     try {
       await zk.createSocket(); const res = await zk.getAttendances(); this.machineSeen = fmt(new Date());
-      const st = readJ(this.SF, {}), from = st.last || fmt(new Date(Date.now() - 3 * 864e5));
+      const st = readJ(this.SF, {}), from = st.last || nowIn(this.cfg.tz, Date.now() - 3 * 864e5);
+      try { const dt = await zk.getTime(), skew = Math.abs(Date.now() - new Date(dt).getTime()); if (skew > 5 * 60e3) this.log(`WARNING: machine clock is ${Math.round(skew / 60e3)} min different from this PC. Please correct the machine time.`) } catch (e) { /* older firmware: skip clock check */ }
       const list = ((res && res.data) || []).map(l => ({ u: String(l.deviceUserId), t: fmt(new Date(l.recordTime)) })).filter(p => p.t > from).sort((a, b) => a.t < b.t ? -1 : 1);
       if (list.length) { this.enqueue(list); writeJ(this.SF, { last: list[list.length - 1].t }); this.log(`machine: ${list.length} new punches`) }
     } finally { try { await zk.disconnect() } catch (e) {} }
@@ -124,4 +148,4 @@ class Bridge extends EventEmitter {
     })();
   }
 }
-module.exports = { Bridge, testConnection, localIps };
+module.exports = { Bridge, testConnection, localIps, validateCfg };

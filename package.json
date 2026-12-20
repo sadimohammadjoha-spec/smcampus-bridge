@@ -1,19 +1,21 @@
 {
   "name": "attendance",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Attendance machine sync",
   "main": "src/main.js",
   "author": "Attendance",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win nsis"
+    "build": "electron-builder --win nsis --publish never",
+    "release": "electron-builder --win nsis --publish always"
   },
-  "dependencies": { "node-zklib": "^1.3.0" },
+  "dependencies": { "node-zklib": "^1.3.0", "electron-updater": "^6.3.9" },
   "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
   "build": {
     "appId": "com.smcampus.bridge",
     "productName": "Attendance",
-    "files": ["src/**/*", "build/icon.png", "package.json"],
+    "files": ["src/**/*", "build/icon.png", "package.json", "node_modules/**/*"],
+    "publish": [{ "provider": "github", "owner": "SMCampus.bd", "repo": "SMCampus.bd" }],
     "win": { "target": "nsis", "icon": "build/icon.png" },
     "nsis": {
       "oneClick": false,
